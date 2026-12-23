@@ -79,7 +79,7 @@ the research and formalization.
 
 ## Citation and license
 
-- Lean formalization, version 0.1.0 ([CITATION.cff](CITATION.cff)). **TODO** Zenodo DOI.
+- Lean formalization, release v0.1.0 ([CITATION.cff](CITATION.cff)). **TODO** Zenodo DOI.
 - *Almost affine codes from Hjelmslev geometry*. **TODO** Manuscript citation and link.
 
 The source is available under the [Apache License 2.0](LICENSE).
