@@ -5,50 +5,51 @@ public import Entropic.Cone
 
 /-! # An entropic matroid outside the cone of subspace ranks -/
 
-public section
+@[expose] public section
 
-open Entropic
+namespace Entropic
+open Finset
+noncomputable section
 
-theorem Entropic.separation :
+variable {P : Type}
+
+/-- The rank of a finite set of points is the size of any of its bases.
+Mathlib's extended rank is finite on such sets, so conversion to ℕ is exact. -/
+def matroidRank (M : Matroid P) (s : Finset P) : ℕ := (M.eRk s).toNat
+
+/-- For q = |Q|, the code consists of the q^r(P) distinct full tuples.
+Every projection onto s has q^r(s) values (the almost affine property)
+and entropy r(s) in base q (the entropic representation). -/
+def HasAlmostAffineCode [Fintype P] (r : Finset P → ℕ) : Prop :=
+  ∃ (Ω Q : Type) (_ : Fintype Ω) (_ : Fintype Q) (X : P → Ω → Q),
+    1 < Fintype.card Q ∧ Fintype.card Ω = Fintype.card Q ^ r univ ∧
+    ∀ s : Finset P,
+      Nat.card (Set.range (proj X s)) = Fintype.card Q ^ r s ∧
+      entropy (proj X s) = r s * Real.log (Fintype.card Q)
+
+universe u v
+
+/-- In particular, M has no multilinear representation. A representation
+of width m > 0 would realize m times the rank as a subspace rank, giving
+a single summand with coefficient 1/m. -/
+theorem separation :
     ∃ (P : Type) (_ : Fintype P) (M : Matroid P),
       M.E = Set.univ ∧ Fintype.card P = 17 ∧ M.eRank = 5 ∧
-      (∃ (Ω Q : Type) (_ : Fintype Ω) (_ : Fintype Q) (X : P → Ω → Q),
-        1 < Fintype.card Q ∧ Fintype.card Ω = Fintype.card Q ^ 5 ∧
-        ∀ s : Finset P,
-          let Y := fun x : Ω => fun i : ↥s => X i x
-          let k := (M.eRk s).toNat
-          Nat.card (Set.range Y) = Fintype.card Q ^ k ∧
-          (∑ x : Ω, Real.log ((Fintype.card Ω : ℝ) / Nat.card {y : Ω // Y y = Y x})) /
-            Fintype.card Ω = k * Real.log (Fintype.card Q)) ∧
-      ¬ ∃ (n : ℕ) (w : Fin n → ℝ) (r : Fin n → Finset P → ℕ),
-        (∀ i, 0 ≤ w i) ∧
-        (∀ i, ∃ (K V : Type*) (_ : DivisionRing K) (_ : AddCommGroup V) (_ : Module K V)
-          (_ : FiniteDimensional K V) (U : P → Submodule K V),
-          ∀ s, r i s = Module.finrank K (s.sup U : Submodule K V)) ∧
-        (∀ s : Finset P, ((M.eRk s).toNat : ℝ) = ∑ i, w i * r i s) := by
+      HasAlmostAffineCode (matroidRank M) ∧
+      ¬ InSubspaceCone.{u, v} (matroidRank M) := by
   classical
   obtain ⟨Ω, Q, _, _, X, hq, size, law⟩ := realization
   have : Nonempty Ω := Fintype.card_pos_iff.mp (by rw [size]; exact pow_pos (by omega) _)
   have h := law.increments hq
-  have rank (s : Finset Point) : (h.matroid.eRk s).toNat = rankM s := by
-    rw [h.erank, ENat.toNat_natCast]
-  refine ⟨Point, inferInstance, h.matroid, h.ground, by decide, ?_,
-    ⟨Ω, Q, inferInstance, inferInstance, X, hq, size, ?_⟩, ?_⟩
+  have ranks : matroidRank h.matroid = rankM := by
+    funext s
+    rw [matroidRank, h.erank, ENat.toNat_natCast]
+  refine ⟨Point, inferInstance, h.matroid, h.ground, by decide, ?_, ?_⟩
   · rw [Matroid.eRank_def, h.ground, ← Finset.coe_univ, h.erank, rankM_univ]
     rfl
-  · intro s
-    dsimp only
-    rw [rank]
-    refine ⟨law.support s, ?_⟩
-    have fiber_eq (x : Ω) :
-        Nat.card {y : Ω // proj X s y = proj X s x} = (fiber (proj X s) x).card := by
-      rw [Nat.card_eq_fintype_card, Fintype.card_subtype]
-      congr 1
-      ext y
-      simp [fiber]
-    change (∑ x, Real.log ((Fintype.card Ω : ℝ) /
-      Nat.card {y : Ω // proj X s y = proj X s x})) / Fintype.card Ω = _
-    simp only [fiber_eq]
-    exact law.entropy_eq s
-  · simp only [rank]
-    exact outside_cone h
+  · rw [ranks]
+    exact ⟨⟨Ω, Q, inferInstance, inferInstance, X, hq, by rw [rankM_univ, size],
+      fun s => ⟨law.support s, law.entropy_eq s⟩⟩, outside_cone h⟩
+
+end
+end Entropic
