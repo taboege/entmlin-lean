@@ -8,9 +8,10 @@ public import Mathlib.Algebra.Order.BigOperators.Group.Finset
 /-!
 # Excluding the convex cone of subspace ranks
 
-If a nonnegative sum of subspace ranks attains either bound on a one-point
-rank increment, each summand with positive coefficient attains that bound.
-Exchanges with a fixed point then force equal dimensions at all points.
+Adding p to a sum of subspaces increases its dimension by a number between
+zero and the dimension at p. For our matroid the increment always attains
+one of these bounds. Equality passes to each summand with positive weight.
+The exchanges in `exchange` then force equal dimensions at all points.
 -/
 
 @[expose] public section
@@ -18,7 +19,9 @@ Exchanges with a fixed point then force equal dimensions at all points.
 namespace Entropic
 open Finset Obstruction Vertex
 
-/-- A set over which p and the first point of the common line become parallel. -/
+/-- For every point p, adjoining p, G₀ or both to this set raises its
+rank by exactly one. The equality of the three increments relates the
+dimensions of p and G₀ in each summand with positive weight. -/
 private def bridge : Point → Finset Point
   | .inl (.inl (i, A)) => {old i B, g 1}
   | .inl (.inl (i, B)) => {old i A, g 1}

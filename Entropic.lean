@@ -3,7 +3,21 @@ module
 public import Entropic.Construction
 public import Entropic.Cone
 
-/-! # An entropic matroid outside the cone of subspace ranks -/
+/-!
+# An entropic matroid outside the cone of subspace ranks
+
+The proof has two parts, both for the function `rankM` defined in `Entropic.Rank`.
+
+* `basis_readings` extracts eight triangular expressions from each candidate
+  basis on thirteen points. `complete_bases` supplies two more symbols per
+  copy simultaneously for all these bases. Conditioning on their values
+  gives the uniform projections in `conditioned_balanced` on all seventeen
+  points. In `realization` we take `K = GaloisField 2 2`.
+* `Balanced.increments` proves the matroid rank axioms from these projections.
+  In `outside_cone`, the rank increments reduce a putative conic decomposition
+  to a single subspace representation of a positive multiple of `rankM`.
+  The intersections of opposite sides in three quadrangles rule this out.
+-/
 
 @[expose] public section
 

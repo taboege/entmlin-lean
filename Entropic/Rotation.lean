@@ -60,8 +60,9 @@ abbrev Orders (ι : Type) [Fintype ι] := ι ≃ Fin (Fintype.card ι)
 
 variable {ι V : Type} [Fintype ι] [DecidableEq V]
 
-/-- For each ordering, choose a coordinate in the first set meeting `D`.
-Every set meeting `D` either contains this coordinate or moves to an earlier position. -/
+/-- Choose a coordinate in the intersection of `D` with the first set
+meeting it, or anywhere in `D` if there is no such set. Every set meeting
+`D` either contains the chosen coordinate or moves to an earlier position. -/
 theorem rotate (J : ι → Finset V) (D : Finset V) (hne : D.Nonempty) :
     ∃ (r : Orders ι → Orders ι) (v : Orders ι → V),
       Surjective r ∧ (∀ π, v π ∈ D) ∧

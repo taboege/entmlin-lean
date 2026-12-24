@@ -9,9 +9,9 @@ public import Mathlib.Data.Fintype.Powerset
 /-!
 # The rank of the configuration
 
-We specify the independent sets on the thirteen old points by excluding the
-small circuits and imposing the rank cap. The proof that these ranks are
-matroidal comes from the uniform law, so there is no matroid oracle.
+We prescribe a rank function on the thirteen points of `E` and then on the
+full configuration. We prove the matroid axioms later from the sizes of
+the projections of the code.
 -/
 
 @[expose] public section
@@ -19,8 +19,9 @@ matroidal comes from the uniform law, so there is no matroid oracle.
 namespace Entropic
 open Vertex Finset
 
-/-- The tests involve only one quadrangle, a pair of opposite sides at W,
-or a pair of points on the line through the two Q's. -/
+/-- A candidate independent set has at most four points and contains no
+member of `Small`. The explicit tests make this predicate decidable.
+`free_iff` identifies the tests with the list of circuits. -/
 def Free (s : Finset E) : Prop :=
   s.card ≤ 4 ∧
   (∀ i, ¬ {pt i A, pt i D, pt i P} ⊆ s ∧
@@ -49,8 +50,10 @@ theorem free_iff {s : Finset E} : Free s ↔ s.card ≤ 4 ∧ ∀ t ⊆ s, ¬ Sm
       fun t => a _ t (.H i)⟩, fun t => a _ t .GGG, fun b c t => a _ t (.WW b c),
       fun i b j k => or_iff_not_imp_left.mpr fun ne t => a _ t (.QQ i b j k ne)⟩
 
+/-- Maximum size of a candidate independent subset of s. -/
 def rankN (s : Finset E) : ℕ := (s.powerset.filter Free).sup card
 
+/-- The rank on all seventeen points, including the four affine points. -/
 def rankM := Fano.rank rankN G
 
 theorem rankN_spec (s : Finset E) :

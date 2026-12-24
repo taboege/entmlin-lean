@@ -4,13 +4,17 @@ public import Entropic.Truncation
 public import Entropic.Fano
 
 /-!
-# Principal extension and truncation on the thirteen old points
+# Principal extension and truncation on the thirteen points of E
 
-We first adjoin the four affine coordinates to the unconditioned law.
-A nonempty subset of the affine points supplies its pairwise sums on
-the common line and one independent letter. The extension variable Z
-depends only on the old coordinates.
-Restricting to a fiber of Z reduces the total entropy from six letters to five.
+We adjoin the four affine coordinates to the original law. Their pairwise
+sums are values on the common line. The extra variable Z depends only on
+the thirteen coordinates in E, so conditioning on Z leaves the independent
+translation uniform. The theorem `conditioned_balanced` gives the projection
+counts used in the construction of the matroid.
+
+The remaining theorems identify the entropy functions. Adjoining Z gives
+the principal extension on E. Restricting to any fiber of Z gives the
+corresponding truncation and reduces the total entropy from six letters to five.
 -/
 
 @[expose] public section
@@ -64,6 +68,26 @@ variable [DecidableEq K] (hn : 0 < n) (Z : Input K n → Extra K n)
 /-- The restriction keeps the independent affine letter. -/
 def conditioned (z : Extra K n) (p : Point) (x : {u // Z u = z} × Letter K n) :=
   original c p (x.1.val, x.2)
+
+omit [CharP K 2] [Fact (Fintype.card K = 4)] in
+/-- Fixing a projection and Z amounts to fixing the same projection
+inside one fiber of Z. Forgetting the proof of fiber membership is a bijection. -/
+private theorem joint_fiber_card (s : Finset Point)
+    (x : Input K n × Letter K n) :
+    let z := Z x.1
+    let x' : {u // Z u = z} × Letter K n := (⟨x.1, rfl⟩, x.2)
+    (fiber (proj (conditioned c Z z) s) x').card =
+      (fiber (fun y => (proj (original c) s y, Z y.1)) x).card := by
+  dsimp only
+  apply card_bij (fun y _ => (y.1.val, y.2))
+  · intro y hy
+    simp only [fiber, mem_filter, mem_univ, true_and] at hy ⊢
+    exact Prod.ext hy y.1.property
+  · intro y _ w _ e
+    exact Prod.ext (Subtype.ext (Prod.mk.inj e).1) (Prod.mk.inj e).2
+  · intro y hy
+    simp only [fiber, mem_filter, mem_univ, true_and, Prod.mk.injEq] at hy ⊢
+    exact ⟨(⟨y.1, hy.2⟩, y.2), hy.1, rfl⟩
 
 include hn bij
 
@@ -121,18 +145,10 @@ theorem principal_extension (s : Finset Point) :
         Fintype.card (Input K n × Letter K n) := by
     let z := Z x.1
     let x' : {u // Z u = z} × Letter K n := (⟨x.1, rfl⟩, x.2)
-    have hf : (fiber (proj (conditioned c Z z) s) x').card = (fiber g x).card := by
-      apply card_bij (fun y _ => (y.1.val, y.2))
-      · intro y hy
-        simp only [fiber, mem_filter, mem_univ, true_and] at hy ⊢
-        exact Prod.ext hy y.1.property
-      · intro y _ w _ e
-        exact Prod.ext (Subtype.ext (Prod.mk.inj e).1) (Prod.mk.inj e).2
-      · intro y hy
-        simp only [fiber, mem_filter, mem_univ, true_and, g, Prod.mk.injEq] at hy ⊢
-        exact ⟨(⟨y.1, hy.2⟩, y.2), hy.1, rfl⟩
     obtain ⟨size, law⟩ := conditioned_balanced c hn Z bij z
-    rw [← hf, pow_succ, ← mul_assoc, law s x', size, Fintype.card_prod, input_card]
+    unfold g
+    rw [← joint_fiber_card c Z s x, pow_succ, ← mul_assoc, law s x', size,
+      Fintype.card_prod, input_card]
   dsimp only
   rw [entropy_eq_of_balance g _ _ count, Nat.cast_add, Nat.cast_one, add_mul, one_mul,
     ← principal_truncation c hn Z bij s, ← min_add_add_right, sub_add_cancel]

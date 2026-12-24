@@ -4,12 +4,13 @@ public import Entropic.Rank
 public import Entropic.Law
 
 /-!
-# Balance from the basis and circuit checks
+# Uniform projections from the basis and circuit checks
 
-The argument does not presuppose the matroid axioms. Every maximal free
-set determines all coordinates by line completion. Counting the samples
-then forces its size to be four. The same reasoning on a restriction
-reduces the fiber count to a subset of a basis.
+We use no matroid axioms. If a maximal free set has fewer than four points,
+adding any other point creates a small circuit that determines its value.
+Such a set would distinguish all q⁴ samples with fewer than four symbols.
+Thus every free set extends to a four-element basis. We count fibers for
+subsets of a basis and then for arbitrary sets.
 -/
 
 @[expose] public section
@@ -23,6 +24,8 @@ variable {Ω Q : Type} (X : E → Ω → Q)
 def Determines : Prop :=
   ∀ ⦃t⦄, Small t → ∀ e ∈ t, ∀ x y, (∀ i ∈ t, i ≠ e → X i x = X i y) → X e x = X e y
 
+/-- If no point of s can be added to I and the size bound is inactive,
+each missing point lies in a small circuit with the rest of its points in I. -/
 theorem complete (det : Determines X) {I s : Finset E} (hi : Free I)
     (short : I.card < 4) (blocked : ∀ e ∈ s, e ∉ I → ¬Free (insert e I))
     {x y : Ω} (h : proj X I x = proj X I y) : proj X s x = proj X s y := by
@@ -63,14 +66,13 @@ theorem extend_free (hq : 1 < Fintype.card Q) (size : Fintype.card Ω = Fintype.
   suffices B.card = 4 from ⟨⟨B, hB, this⟩, hIB⟩
   by_contra hne
   have short := lt_of_le_of_ne hB.1 hne
-  have inj : Injective (proj X B) := by
-    intro x y h
-    apply decode firstBasis
-    apply complete X det hB short _ h
-    intro e _ he hnew
+  have maximal (e : E) (he : e ∉ B) : ¬Free (insert e B) := by
+    intro hnew
     have le := max (insert e B) (mem_filter.mpr
       ⟨mem_univ _, hnew, hIB.trans (subset_insert _ _)⟩)
     simp [card_insert_of_notMem he] at le
+  have inj : Injective (proj X B) := fun _ _ h =>
+    decode firstBasis (complete X det hB short (fun e _ => maximal e) h)
   have le := Fintype.card_le_of_injective _ inj
   rw [size, Fintype.card_fun, Fintype.card_coe, Nat.pow_le_pow_iff_right hq] at le
   exact short.not_ge le
@@ -99,26 +101,29 @@ theorem balance_subset {T : Type} [Fintype T] {I B : Finset E} (sub : I ⊆ B)
   rw [fiber_size f g split, Fintype.card_prod, Fintype.card_fun, Fintype.card_coe,
     mul_right_comm, ← pow_add, card_sdiff_add_card_eq_card sub, size]
 
-/-- On each basis the projection is a bijection. Its coordinates outside
-a basis of s parametrize each fiber over s. -/
+omit [Fintype Q] in
+/-- A largest free subset of s determines s. For size four this follows
+from injectivity, and for smaller sizes from the circuit relations. -/
+private theorem same_fiber (det : Determines X) (decode : ∀ B : Basis, Injective (proj X B.val))
+    {I s : Finset E} (sub : I ⊆ s) (hi : Free I) (hr : I.card = rankN s) (x : Ω) :
+    fiber (proj X s) x = fiber (proj X I) x := by
+  ext y
+  simp only [fiber, mem_filter, mem_univ, true_and]
+  refine ⟨fun h => proj_eq.mpr fun i hi => proj_eq.mp h i (sub hi), ?_⟩
+  intro h
+  rcases lt_or_eq_of_le hi.1 with short | full
+  · exact complete_short X det sub hi hr short h
+  · exact congrArg _ (decode ⟨I, hi, full⟩ h)
+
+/-- A largest free subset I of s extends to a basis B.
+The coordinates in B outside I parametrize each fiber over s. -/
 theorem balance (hq : 1 < Fintype.card Q) (size : Fintype.card Ω = Fintype.card Q ^ 4)
     (det : Determines X) (decode : ∀ B : Basis, Injective (proj X B.val)) :
     Balanced rankN X := by
   intro s x
   obtain ⟨I, sub, hi, hr⟩ := rankN_spec s
   obtain ⟨B, hIB⟩ := extend_free X hq size det decode hi
-  have same : fiber (proj X s) x = fiber (proj X I) x := by
-    ext y
-    simp only [fiber, mem_filter, mem_univ, true_and]
-    refine ⟨fun h => proj_eq.mpr fun i hi => proj_eq.mp h i (sub hi), ?_⟩
-    intro h
-    by_cases eq : I = B.val
-    · rw [eq] at h
-      exact congrArg _ (decode B h)
-    have short : I.card < 4 := B.property.2 ▸
-      card_lt_card (show I ⊂ B.val from ⟨hIB, fun p => eq (Subset.antisymm hIB p)⟩)
-    exact complete_short X det sub hi hr short h
-  rw [same, ← hr]
+  rw [same_fiber X det decode sub hi hr, ← hr]
   apply balance_subset X hIB (fun _ => ())
   exact (Fintype.bijective_iff_injective_and_card _).mpr
     ⟨fun _ _ h => decode B (congrArg Prod.fst h), by simp [size, B.property.2]⟩

@@ -7,9 +7,11 @@ public import Entropic.Recovery
 /-!
 # Simultaneous recovery from the basis tuples
 
-The rows are indexed by the bases. Any transversal of the ten columns
-determines the input by triangularity. Each basis tuple supplies eight
-entries in its own row, so the recovery theorem applies with b = 2.
+We use one row for each basis B. Its entry in column j is xⱼ + gⱼ(x),
+where gⱼ depends on B and on input positions strictly before j. Picking
+one entry per column, even from different rows, determines x by successive
+substitution. The values on B give eight entries of row B, so `recovery`
+applies with the ten columns as the family of sets and b = 2.
 -/
 
 @[expose] public section

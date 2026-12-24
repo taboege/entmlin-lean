@@ -5,11 +5,15 @@ public import Mathlib.Data.Fintype.Powerset
 public import Mathlib.Data.Fintype.BigOperators
 public import Mathlib.Data.Finset.Sum
 
-/-! # The points retained from each plane
+/-!
+# Contributions of a plane to a four-element set
 
-Each plane contributes at most one retained point. An independent triple
-in a plane gives both differences, possibly after subtracting one from a diagonal.
-The only finite classification below takes place inside a single plane. -/
+We classify the selected points in each plane separately. If a vertex is
+present, we keep one vertex value and replace the other values by differences.
+For a triple avoiding the prescribed circuits these differences determine
+both U and W. The proof of `shapes` then combines the two classifications
+with the selected points on the line.
+-/
 
 @[expose] public section
 
@@ -19,6 +23,7 @@ open Finset Vertex
 def vertices (s : Finset E) (i : Bool) : Finset Vertex :=
   univ.filter fun a => pt i a ∈ s
 
+/-- Indices of the selected points on the line G₀G₁G₂. -/
 def delta (s : Finset E) : Finset (Fin 3) := s.toRight
 
 @[simp] theorem mem_vertices {s : Finset E} {i : Bool} {a : Vertex} :
@@ -27,8 +32,10 @@ def delta (s : Finset E) : Finset (Fin 3) := s.toRight
 @[simp] theorem mem_delta {s : Finset E} {j : Fin 3} :
     j ∈ delta s ↔ G j ∈ s := by simp [delta, G]
 
-/-- For two points q, w and r indicate the three directions of their
-difference. A triple contributes both a q- and a w-direction. -/
+/-- A singleton is a vertex or the diagonal point P (`.point`). For a pair
+the difference is U (`.q`), W (`.w`) or W ± U (`.r`). In the last case P
+and a vertex may first be used to recover the opposite vertex. The case
+`.both` records the two differences U and W obtained from a triple. -/
 inductive Shape | empty | vertex | point | q | w | r | both
   deriving DecidableEq
 
@@ -107,8 +114,8 @@ private theorem w_edge : ∀ t : Finset Vertex, (shape t).wDiff = true →
 private theorem q_edge : ∀ t : Finset Vertex, (shape t).qDiff = true →
     2 ≤ t.card ∧ (t.card = 2 → ∃ b, q0 b ∈ t ∧ q1 b ∈ t) := by decide
 
-/-- After retaining the points of the two planes, W cannot occur twice,
-and a pair on Δ excludes a difference Q in either plane. -/
+/-- The circuits meeting both planes exclude two occurrences of W.
+Two selected points on the line exclude a pair with difference U. -/
 theorem shapes {s : Finset E} (hs : s.card = 4) (h : ∀ c ⊆ s, ¬Small c) :
     ∃ d : Bool → Shape, (∀ i, Fits (vertices s i) (d i)) ∧
       (delta s).card ≤ 2 ∧

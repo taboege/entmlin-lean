@@ -20,8 +20,9 @@ open Vertex
 
 abbrev Test := List Point × ℕ
 
-/-- Vanishing of the conditional mutual information of x and y given z.
-The parameters i and j are the rank increments over z. -/
+/-- The rank of z is k. Over z the increments of x and y are i and j
+and their joint increment is i + j. In a subspace representation the
+spans of x ∪ z and y ∪ z then intersect precisely in the span of z. -/
 def conditional (x y z : List Point) (i j k : ℕ) : List Test :=
   [(z, k), (x ++ z, i + k), (y ++ z, j + k), (x ++ y ++ z, i + j + k)]
 
@@ -35,11 +36,15 @@ def line := [g 0, g 1]
 def side (i : Bool) := [old i A, old i C]
 def opposite (i : Bool) := [old i B, old i D]
 
+/-- A vector in both AC sides lies in BD in plane i. The other two
+intersections of opposite sides lie on the G line and at Pᵢ respectively. -/
 def planeChecks (i : Bool) : List Test :=
   conditional (side false) (side true) (opposite i) 1 1 2 ++
   conditional [old i A, old i B] [old i C, old i D] line 1 1 2 ++
   conditional [old i A, old i D] [old i B, old i C] [old i P] 1 1 1
 
+/-- The two AC sides meet nontrivially. The spans of P₀ and P₁ over the
+line meet only in the line, which is disjoint from the first AC side. -/
 def coreChecks : List Test :=
   meeting (side false) (side true) ++ planeChecks false ++ planeChecks true ++
   conditional [old false P] [old true P] line 1 1 2 ++
@@ -51,6 +56,8 @@ def c : Point := .inr (0, 1)
 def d : Point := .inr (1, 1)
 def diagonal := [g 0, g 1, g 2]
 
+/-- In the Fano plane all three intersections are on the G line. The
+subspaces at a and c each intersect that line trivially. -/
 def fanoChecks : List Test :=
   meeting [a, c] [b, d] ++
   conditional [a, c] [b, d] [g 1] 1 1 1 ++
@@ -146,27 +153,33 @@ private theorem quadrangle {A B C D : Point} {L : Submodule K V} {v : V}
   · rw [show v - (2 : K) • x = (t - x) - (x - y) by rw [two_smul, ← hyt]; abel]
     exact L.sub_mem hp hq
 
-/-- In characteristic two both planes put the hidden point on the span of
-the common line and their remaining diagonal. -/
+/-- In characteristic two the term 2x vanishes in the quadrangle identity.
+Thus the common vector of the two AC sides belongs to the span of Pᵢ
+and the line, for each plane i. -/
+private theorem in_plane (two : (2 : K) = 0) (i : Bool)
+    (hi : Pass U m (planeChecks i)) {v : V}
+    (hv : v ∈ space U (side false) ⊓ space U (side true)) :
+    v ∈ space U [old i P] ⊔ space U line := by
+  simp only [planeChecks, pass_append] at hi
+  obtain ⟨⟨ht, hq⟩, hr⟩ := hi
+  have hs : v ∈ space U (side i) := by cases i; exact hv.1; exact hv.2
+  obtain ⟨x, _, _, hdiag⟩ := quadrangle U
+    (A := old i A) (B := old i B) (C := old i C) (D := old i D) (v := v)
+    (L := space U [old i P] ⊔ space U line)
+    ⟨hs, contained U ht hv⟩
+    ((contained U hq).trans le_sup_right) ((contained U hr).trans le_sup_left)
+  simpa only [two, zero_smul, sub_zero] using hdiag
+
+/-- Intersecting the two spans puts a nonzero vector of the first AC
+side on the line, contradicting the last rank test in `coreChecks`. -/
 private theorem charTwo (hm : 0 < m) (two : (2 : K) = 0)
     (h : Pass U m coreChecks) : False := by
   simp only [coreChecks, pass_append] at h
   obtain ⟨⟨⟨⟨hw, h₀⟩, h₁⟩, hp⟩, hl⟩ := h
   obtain ⟨v, hv, hn⟩ := witness U hm hw
-  have plane (i : Bool) (hi : Pass U m (planeChecks i)) :
-      v ∈ space U [old i P] ⊔ space U line := by
-    simp only [planeChecks, pass_append] at hi
-    obtain ⟨⟨ht, hq⟩, hr⟩ := hi
-    have hs : v ∈ space U (side i) := by cases i; exact hv.1; exact hv.2
-    obtain ⟨x, _, _, hdiag⟩ := quadrangle U
-      (A := old i A) (B := old i B) (C := old i C) (D := old i D) (v := v)
-      (L := space U [old i P] ⊔ space U line)
-      ⟨hs, contained U ht hv⟩
-      ((contained U hq).trans le_sup_right) ((contained U hr).trans le_sup_left)
-    simpa only [two, zero_smul, sub_zero] using hdiag
   have vl : v ∈ space U line := by
     rw [← intersection U hp]
-    exact ⟨plane false h₀, plane true h₁⟩
+    exact ⟨in_plane U two false h₀ hv, in_plane U two true h₁ hv⟩
   exact hn (by simpa [space] using (contained U hl (show v ∈ _ ⊓ _ from ⟨hv.1, vl⟩)))
 
 omit [FiniteDimensional K V] in
@@ -178,8 +191,9 @@ private theorem on_diagonal (j : Fin 3) : space U [g j] ≤ space U diagonal := 
   rw [List.mem_toFinset]
   exact List.mem_map_of_mem (f := g) (show j ∈ [0, 1, 2] by revert j; decide)
 
-/-- If two is invertible the diagonal identity forces a vertex of the
-Fano quadrangle onto its diagonal line. -/
+/-- For the Fano quadrangle both v and v − 2x belong to the diagonal line.
+If two is invertible then x and v − x also lie on the line. They belong
+to the vertex subspaces at a and c respectively, so both must vanish. -/
 private theorem charOther (hm : 0 < m) (two : (2 : K) ≠ 0)
     (h : Pass U m fanoChecks) : False := by
   simp only [fanoChecks, pass_append] at h

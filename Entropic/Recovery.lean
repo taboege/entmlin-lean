@@ -11,9 +11,13 @@ public import Mathlib.Data.Fintype.Prod
 /-!
 # Simultaneous recovery by addition
 
-A transversal of a family of subsets of the coordinate set determines the input.
-For any `b`, one function supplies the missing information for every set of coordinates
-that misses at most `b` members. The construction uses finitely many independent copies.
+Suppose that the coordinates in any set meeting every member of a family
+`𝒟` determine the input. After taking finitely many copies, we construct
+one function that supplies `b` extra symbols per copy. It allows recovery
+from any set of coordinates missing at most `b` members of `𝒟`.
+
+We first handle one missing member in `unit`. The induction in `many`
+applies this case to unions of members of the original family.
 -/
 
 @[expose] public section
@@ -25,8 +29,17 @@ variable {V Ω K : Type} [Fintype V] [DecidableEq V] [AddCommGroup K]
 
 namespace Recovery
 
-/-- One extra symbol per copy. A function `W` of each copy is already available
-when recovering from a transversal. This allows us to iterate the construction. -/
+private theorem missing_summand {ι : Type} [Fintype ι] (d : ι) {f g : ι → K}
+    (sum : ∑ i, f i = ∑ i, g i) (rest : ∀ i, i ≠ d → f i = g i) : f d = g d := by
+  classical
+  have eq : ∑ i ∈ univ.erase d, f i = ∑ i ∈ univ.erase d, g i :=
+    sum_congr rfl fun i hi => rest i (mem_erase.mp hi).1
+  rw [← sum_erase_add _ f (mem_univ d), ← sum_erase_add _ g (mem_univ d), eq] at sum
+  exact add_left_cancel sum
+
+/-- One extra symbol per copy suffices when at most one member is missed.
+The auxiliary value `W` is available in every copy. In the induction it
+consists of the symbols already supplied in the preceding step. -/
 private theorem unit {L : Type} (η : V → Ω → K) (W : Ω → L)
     (𝒟 : Finset (Finset V)) (hne : ∀ D ∈ 𝒟, D.Nonempty)
     (hdet : ∀ x y, W x = W y → (∀ D ∈ 𝒟, ∃ i ∈ D, η i x = η i y) → x = y) :
@@ -35,60 +48,48 @@ private theorem unit {L : Type} (η : V → Ω → K) (W : Ω → L)
         ∀ x y, Z x = Z y → (∀ t, W (x t) = W (y t)) →
           (∀ i ∈ J, ∀ t, η i (x t) = η i (y t)) → x = y := by
   classical
+  -- One copy for each ordering of the sets J that miss exactly one member.
   let ι := {J : Finset V // (𝒟.filter fun D => Disjoint J D).card = 1}
   let T := Orders ι
   have : Nonempty T := ⟨Fintype.equivFin ι⟩
+  -- For each D, rotate the sets meeting D. The summand for D uses
+  -- coordinate v D π in the copy indexed by the rotated order r D π.
   choose r v onto hv fixed first using
     (fun D : 𝒟 => rotate (fun j : ι => j.val) D.val (hne _ D.property))
   let term (x : T → Ω) (π : T) (D : 𝒟) := η (v D π) (x (r D π))
   let Z (x : T → Ω) (π : T) := ∑ D : 𝒟, term x π D
   refine ⟨T, inferInstance, this, Z, ?_⟩
   intro J hJ x y hz hw known
-  by_cases he : (𝒟.filter fun D => Disjoint J D).card = 1
-  · let j : ι := ⟨J, he⟩
-    -- A first disagreement in the position of J cannot occur.
-    by_contra hxy
-    let bad := univ.filter fun π => x π ≠ y π
-    have hb : bad.Nonempty := by
-      obtain ⟨π, hp⟩ := Function.ne_iff.mp hxy
-      exact ⟨π, mem_filter.mpr ⟨mem_univ _, hp⟩⟩
-    obtain ⟨σ, hσ, hmin⟩ := bad.exists_min_image (fun π => π j) hb
-    apply (mem_filter.mp hσ).2
+  funext σ
+  by_cases none : (𝒟.filter fun D => Disjoint J D).card = 0
+  · apply hdet _ _ (hw σ)
+    intro D hD
+    obtain ⟨i, hi, hd⟩ := not_disjoint_iff.mp (card_filter_eq_zero_iff.mp none D hD)
+    exact ⟨i, hd, known i hi σ⟩
+  let j : ι := ⟨J, by omega⟩
+  -- Recover copies in order of the position of J.
+  induction σ using (measure (fun π : T => (π j).val)).wf.induction with
+  | h σ earlier =>
     apply hdet _ _ (hw σ)
     intro D hD
-    by_cases hd : Disjoint J D
-    · let d : 𝒟 := ⟨D, hD⟩
-      obtain ⟨π, rfl⟩ := onto d σ
-      have eq (c : 𝒟) (hc : c ≠ d) : term x π c = term y π c := by
-        have hit : ¬Disjoint J c.val := by
-          intro h
-          apply hc
-          exact Subtype.ext (card_le_one_iff.mp hJ
-            (mem_filter.mpr ⟨c.property, h⟩) (mem_filter.mpr ⟨hD, hd⟩))
-        rcases first c π j hit with h | h
-        · exact known _ h _
-        · have earlier : x (r c π) = y (r c π) := by
-            by_contra hn
-            have le := hmin _ (mem_filter.mpr ⟨mem_univ _, hn⟩)
-            rw [fixed d π j hd] at le
-            exact h.not_ge le
-          unfold term
-          rw [earlier]
-      have same := congrFun hz π
-      unfold Z at same
-      have rest : ∑ c ∈ univ.erase d, term x π c = ∑ c ∈ univ.erase d, term y π c :=
-        sum_congr rfl fun c hc => eq c (mem_erase.mp hc).1
-      rw [← sum_erase_add _ _ (mem_univ d), ← sum_erase_add _ (term y π) (mem_univ d),
-        rest] at same
-      exact ⟨v d π, hv d π, add_left_cancel same⟩
-    obtain ⟨i, hi, hd⟩ := not_disjoint_iff.mp hd
-    exact ⟨i, hd, known i hi _⟩
-  · funext π
-    apply hdet _ _ (hw π)
-    intro D hD
-    have hz : (𝒟.filter fun D => Disjoint J D).card = 0 := by omega
-    obtain ⟨i, hi, hd⟩ := not_disjoint_iff.mp (card_filter_eq_zero_iff.mp hz D hD)
-    exact ⟨i, hd, known i hi _⟩
+    by_cases hit : ¬Disjoint J D
+    · obtain ⟨i, hi, hd⟩ := not_disjoint_iff.mp hit
+      exact ⟨i, hd, known i hi σ⟩
+    -- D is the unique missed member. Choose the sum whose D term uses copy σ.
+    have hd := not_not.mp hit
+    let d : 𝒟 := ⟨D, hD⟩
+    obtain ⟨π, rfl⟩ := onto d σ
+    refine ⟨v d π, hv d π, missing_summand d (f := term x π) (g := term y π) (congrFun hz π) ?_⟩
+    intro c hc
+    have meets : ¬Disjoint J c.val := by
+      intro h
+      exact hc (Subtype.ext (card_le_one_iff.mp hJ
+        (mem_filter.mpr ⟨c.property, h⟩) (mem_filter.mpr ⟨hD, hd⟩)))
+    -- Each other term is known on J or comes from a copy already recovered.
+    rcases first c π j meets with h | h
+    · exact known _ h _
+    · have lt : r c π j < r d π j := by rwa [fixed d π j hd]
+      exact congrArg (η (v c π)) (earlier (r c π) lt)
 
 omit [Fintype V] in
 /-- At the step from b to b + 1 we take unions of b + 1 distinct members.
@@ -151,6 +152,7 @@ private theorem many (η : V → Ω → K) (𝒟 : Finset (Finset V))
   | succ b ih =>
     obtain ⟨I, _, _, W, prev⟩ := ih
     obtain ⟨𝒞, h𝒞, transv, one⟩ := unions 𝒟 hne b
+    -- Treat an entire I-tuple as one input, with one I-tuple of symbols per coordinate.
     let θ (v : V) (x : I → Ω) (i : I) := η v (x i)
     have det (x y : I → Ω) (hw : W x = W y)
         (he : ∀ C ∈ 𝒞, ∃ v ∈ C, θ v x = θ v y) : x = y := by
@@ -160,6 +162,7 @@ private theorem many (η : V → Ω → K) (𝒟 : Finset (Finset V))
         exact not_disjoint_iff.mpr ⟨v, mem_filter.mpr ⟨mem_univ _, hv'⟩, hv⟩
       exact prev J (transv J hit) _ _ hw fun v hv => congrFun (mem_filter.mp hv).2
     obtain ⟨T, _, _, Z, recov⟩ := unit θ W 𝒞 h𝒞 det
+    -- Append the b symbols from W to the new symbol from Z in each copy.
     let block (x : T × I → Ω) (t : T) (i : I) := x (t, i)
     let out (x : T × I → Ω) (p : T × I) : Fin (b+1) → K :=
       Fin.cons (Z (block x) p.1 p.2) (W (block x p.1) p.2)

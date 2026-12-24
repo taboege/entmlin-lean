@@ -2,12 +2,15 @@ module
 
 public import Entropic.Geometry.Projection
 
-/-! # Eight readings on every basis
+/-!
+# Eight triangular expressions on every basis
 
-After the differences in each plane, projection onto the line sends a remaining
-diagonal to Qᵢ. The number of independent forms on that line is the number
-of different directions, capped at two. When W is present, the first coordinate
-of a lone Pᵢ supplies one further direction Qᵢ for z. -/
+We count the input positions j for which the four selected points determine
+xⱼ plus a function of earlier inputs. We count separately in the five pairs
+z, w, z′, a, a′. In the z and z′ pairs, two distinct directions on the line
+give both positions. Knowing W turns each difference W ± U into U and
+allows us to read the low digit of U from P.
+-/
 
 @[expose] public section
 
@@ -45,14 +48,14 @@ variable {K : Type} [Field K] [CharP K 2] [Fintype K] [Fact (Fintype.card K = 4)
     {c : Parameter K} {s : Finset E}
 
 omit [CharP K 2] [Fintype K] [Fact (Fintype.card K = 4)] in
-private theorem delta_p (j) (hj : j ∈ delta s) :
+private theorem line_low (j) (hj : j ∈ delta s) :
     Seen (agree c s) 0 (linear c 0 j) := by
   apply Known.seen
   intro x y e
   exact congrArg Prod.fst (e _ (mem_delta.mp hj))
 
 omit [CharP K 2] [Fintype K] [Fact (Fintype.card K = 4)] in
-private theorem delta_k (j) (hj : j ∈ delta s) :
+private theorem line_high (j) (hj : j ∈ delta s) :
     Seen (agree c s) 2 (linear c 2 j) := by
   apply Known.seen
   intro x y e
@@ -73,11 +76,12 @@ private theorem retained (fit : ∀ i, Fits (vertices s i) (d i)) :
     · exact (point_entries (known_pt ((fit i).lone h))).2
   · exact count_ge (d := fun i => (d i).v) (fun i h => (vertex i h).2)
 
-/-- Directions for z′ are those on Δ and the projections of Qᵢ and Rᵢ. -/
+/-- The high digits of the selected line points, U and W ± U give
+linear forms in z′ up to functions of earlier inputs. -/
 private theorem projected (fit : ∀ i, Fits (vertices s i) (d i)) :
     min 2 ((delta s).card + (total d qDiff + total d rDiff)) ≤ count (agree c s) 2 := by
   rw [← combine qDiff rDiff (by intro a; cases a <;> decide)]
-  refine line_count (delta s) (fun i => (d i).qDiff || (d i).rDiff) (delta_k (c := c)) ?_
+  refine line_count (delta s) (fun i => (d i).qDiff || (d i).rDiff) (line_high (c := c)) ?_
   intro i h
   rcases Bool.or_eq_true_iff.mp h with h | h
   · exact Known.seen (fun _ _ e => congrArg GR.hi ((fit i).knownQ h e)) 2
@@ -88,7 +92,7 @@ private theorem without_W (fit : ∀ i, Fits (vertices s i) (d i)) :
     min 2 ((delta s).card + total d qDiff) ≤ count (agree c s) 0 ∧
     total d p + total d rDiff ≤ count (agree c s) 1 := by
   constructor
-  · refine line_count (delta s) (fun i => (d i).qDiff) (delta_p (c := c)) ?_
+  · refine line_count (delta s) (fun i => (d i).qDiff) (line_low (c := c)) ?_
     intro i h
     exact Known.seen (fun _ _ e => congrArg GR.lo ((fit i).knownQ h e)) 0
   · rw [← combine p rDiff (by intro a; cases a <;> decide)]
@@ -107,7 +111,7 @@ private theorem with_W (fit : ∀ i, Fits (vertices s i) (d i))
   · rw [← combine qDiff rDiff (by intro a; cases a <;> decide),
       ← combine (fun a => qDiff a || rDiff a) p (by intro a; cases a <;> decide)]
     refine line_count (delta s) (fun i => (d i).qDiff || (d i).rDiff || (d i).p)
-      (delta_p (c := c)) ?_
+      (line_low (c := c)) ?_
     intro i h
     simp only [Bool.or_eq_true] at h
     rcases h with (h | h)|h
@@ -118,9 +122,9 @@ private theorem with_W (fit : ∀ i, Fits (vertices s i) (d i))
   · refine count_ge (d := fun _ => true) ?_
     exact fun i _ => Known.seen (fun _ _ e => congrArg GR.lo (hw i e)) 1
 
-/-- A signed difference becomes W when two points of Δ determine the value at Qᵢ.
-Within a single plane this replacement is already made in Fits.knownW. -/
-private theorem replace_R (fit : ∀ i, Fits (vertices s i) (d i))
+/-- Two line points determine U in both planes. Together with a difference
+W ± U this recovers W, even if neither plane supplies W directly. -/
+private theorem recover_W (fit : ∀ i, Fits (vertices s i) (d i))
     (hd : (delta s).card = 2) (hr : 0 < total d rDiff) :
     ∀ i, Known (agree c s) (W i) := by
   obtain ⟨i, hi⟩ := positive hr
@@ -149,7 +153,7 @@ theorem basis_readings (c : Parameter K) (hs : s.card = 4) (hi : ∀ t ⊆ s, ¬
   by_cases many : 2 < (delta s).card + total d qDiff + total d rDiff
   · have hd' : (delta s).card = 2 := by omega
     have hq' : total d qDiff = 0 := by simp [total, hq hd']
-    obtain ⟨hp, hw'⟩ := with_W fit (replace_R (c := c) fit hd' (by omega))
+    obtain ⟨hp, hw'⟩ := with_W fit (recover_W (c := c) fit hd' (by omega))
     omega
   · obtain ⟨hp, hw'⟩ := without_W (c := c) fit
     omega

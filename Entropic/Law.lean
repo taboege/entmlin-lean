@@ -73,6 +73,8 @@ theorem entropy_mono {Ω A B : Type} [Fintype Ω] [Nonempty Ω]
 
 variable [Fintype Q] {r : Finset ι → ℕ} {X : ι → Ω → Q}
 
+/-- For a uniform input, every value attained on s has probability
+1 / q ^ r(s), where q is the size of the alphabet Q. -/
 def Balanced (r : Finset ι → ℕ) (X : ι → Ω → Q) : Prop :=
   ∀ s x, (fiber (proj X s) x).card * Fintype.card Q ^ r s = Fintype.card Ω
 

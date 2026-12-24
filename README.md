@@ -16,38 +16,131 @@ The cone consists of finite nonnegative real combinations, and each summand
 may use a different skew field. A multilinear representation of width $m$
 would give a single summand with coefficient $1/m$.
 
-The manuscript *Almost affine codes from Hjelmslev geometry* also proves
-that the rank lies outside the **closure** of this cone and that every
-multilinear secret-sharing scheme for any port has information ratio at
-least $17/16$. These two results are outside the scope of the formalization.
-
 ## Proof idea
 
-Two non-Fano configurations share a diagonal point. We retain the four
-vertices and one diagonal point of each quadrangle, together with three
-new points on a line. The [Hjelmslev construction](Entropic/Geometry/Values.lean)
-assigns two digits over $\mathbb{F}_4$ to each of these thirteen points.
-One independent pair of digits completes the line to a [Fano plane](Entropic/Fano.lean),
-bringing the total entropy to six pairs.
+We construct a random tuple whose projection onto each set $S$ is
+uniform on $q^{r(S)}$ values, where $r$ is the rank function. We measure
+entropy in base $q$, the alphabet size.
 
-Each [basis](Entropic/Geometry/Bases.lean) of the rank-four truncation on
-the thirteen points determines eight of ten triangular coordinates.
-The eight positions depend on the basis. The [recovery lemma](Entropic/Recovery.lean)
-uses cyclic permutations and addition across finitely many independent
-copies to construct a single variable $Z$. Together, any basis and $Z$
-recover all ten input digits per copy. Since the basis supplies eight digits
-and $Z$ supplies two, the joint map is a [bijection](Entropic/Truncation.lean).
+### Two quadrangles and a line
 
-Conditioning on any value of $Z$ realizes the [principal truncation](Entropic/Principal.lean)
-to rank five. Every projection onto a set $S$ is uniform on exactly
-$q^{r(S)}$ values, where $q$ is the alphabet size. Thus its entropy in
-base $q$ equals the matroid rank.
+On pairs over $K=\mathbb{F}_4$ we use both ordinary vector addition and
+[addition with a carry](Entropic/Geometry/Digits.lean),
 
-In any [conic decomposition](Entropic/Cone.lean), point exchanges force
-each positively weighted summand to be a multiple of the rank. A
-[diagonal identity](Entropic/Obstruction.lean) rules out positive multiples.
-The Fano plane forces characteristic two, which the two other quadrangles
-jointly exclude.
+$$
+(a,b)\oplus(c,d)=(a+c,b+d+(ac)^2).
+$$
+
+Doubling $(a,b)$ gives $(0,a)$ under $\oplus$ and zero under $+$.
+Let $A_0,A_1,U_0,U_1,W_0$ be independent uniform pairs and let $W_1$
+be $W_0$ with its entries reversed. For each $i=0,1$ we form a
+[quadrangle](Entropic/Geometry/Values.lean) with a diagonal point $P$.
+Suppressing the index $i$, we set
+
+$$
+B=A\oplus U,\quad C=A\oplus W,\quad D=B\oplus W,\quad
+P=A\oplus D=B\oplus C.
+$$
+
+We keep $A,B,C,D,P$ from each quadrangle and three points on a line.
+For $\omega\in K\setminus\mathbb{F}_2$ the line values are
+
+$$
+G_0=\omega U_0+U_1,\qquad G_1=U_0+\omega U_1,\qquad G_2=G_0+G_1.
+$$
+
+In each of the following [sets](Entropic/Configuration.lean) any missing
+value is [determined by the others](Entropic/Geometry/Determination.lean).
+
+- $ADP$, $BCP$ and $ABCD$ in either quadrangle, and $G_0G_1G_2$.
+- One pair $AC$ or $BD$ from each quadrangle. Either pair recovers $W_0$
+  by subtraction and possibly reversal.
+- A pair $AB$ or $CD$ in quadrangle $i$ together with two line points
+  $G_j,G_k$. Subtraction gives $U_i$ from the first pair. Any two of
+  $U_i,G_j,G_k$ determine the third.
+
+### Simultaneous recovery
+
+Writing $U_i=(u_i,u'_i)$, $A_i=(a_i,a'_i)$ and $W_0=(w_0,w_1)$, we order
+the inputs as
+
+$$
+(x_1,\ldots,x_{10})=(u_0,u_1,w_0,w_1,u'_0,u'_1,a_0,a_1,a'_0,a'_1).
+$$
+
+Let $I$ be a four-element set containing none of the listed sets.
+By [elimination](Entropic/Geometry/Bases.lean) the values on $I$ determine
+eight expressions of the form $x_j+g_j(x_1,\ldots,x_{j-1})$. For example,
+the second entry of $B_i$ is $a'_i+u'_i+(a_i u_i)^2$. The positions and
+functions can depend on $I$. One expression per position, even from
+different sets, recovers the input by substitution.
+
+For some $n\ge 1$ the [recovery lemma](Entropic/Recovery.lean) uses $n$
+independent copies to construct a single variable $Z$ supplying two extra
+field elements per copy for every $I$. For one missing position we sum
+one expression per position across [permuted copies](Entropic/Rotation.lean).
+The permutations let us recover the copies in an order in which every
+other summand is known directly or from an earlier copy. We apply this
+argument again to pairs of positions, since only one pair can have both
+positions missing.
+
+### Uniform projections
+
+Each point and $Z$ now use an alphabet of size $q=16^n$.
+The values on $I$ together with $Z$ distinguish all $q^5$ inputs,
+so the joint map is [bijective](Entropic/Truncation.lean). Conditioning
+on any value of $Z$ makes every such $I$ uniform on all $q^4$ tuples.
+
+For any subset $S$ of the thirteen points, let $J$ be maximal among
+subsets of $S$ of size at most four avoiding the list. If $|J|=4$, its
+values determine $S$ by bijectivity. If $|J|<4$, adding any other point
+of $S$ creates a listed dependency, so again $J$ determines $S$.
+For the full set this forces $|J|=4$, since fewer symbols cannot
+distinguish $q^4$ inputs. Thus for arbitrary $S$ we can
+[extend $J$](Entropic/Bases.lean) to a four-element set of the kind
+above. The values on $J$ are independent and uniform, so the entropy
+of $S$ is $|J|$.
+
+An independent uniform symbol $T$ completes the line to a
+[Fano plane](Entropic/Fano.lean) by adjoining $T,T+G_0,T+G_1,T+G_2$.
+Any nonempty selection of these four is equivalent to one independent
+uniform symbol and the pairwise differences, which are line values.
+All projections remain uniform and the total entropy becomes five.
+These integral entropies give a [matroid rank](Entropic/Matroid.lean).
+Each increment is zero or one, and a zero increment means functional
+dependence, which persists when more variables are known.
+
+### Excluding subspace representations
+
+Adding a subspace of dimension $d$ increases the dimension of the sum
+by an amount between zero and $d$. The matroid rank attains one of
+these bounds at every step.
+In a [conic decomposition](Entropic/Cone.lean) each summand of positive
+weight must attain the same bound. For every point $p$ there is a set
+whose rank increases by one on adjoining $p$, $G_0$ or both. Thus each
+such summand gives $p$ and $G_0$ the same dimension and is a multiple
+of the matroid rank.
+
+Suppose a positive multiple is a subspace rank. We denote the subspaces
+by their point labels and their sums by juxtaposition. For a quadrangle
+let $v=x+z=y+t$ lie in $AC\cap BD$, with $x\in A$, $y\in B$, $z\in C$,
+$t\in D$. Since $t-x=z-y$ and $x-y=t-z$, we have
+
+$$
+v-2x=(t-x)-(x-y)\in (AD\cap BC)+(AB\cap CD).
+$$
+
+Let $L$ be the span of the $G_j$. In the Fano quadrangle all three
+intersections lie in $L$ and $AC\cap BD$ contains a nonzero $v$.
+The [identity](Entropic/Obstruction.lean) forces characteristic two.
+Otherwise both $x$ and $z$ lie in $L$, which meets each vertex subspace
+trivially.
+
+In the two original quadrangles the [ranks](Entropic/Checks.lean) give
+a common nonzero $v$ in $A_iC_i\cap B_iD_i$. In each quadrangle
+$AD\cap BC\subseteq P$ and $AB\cap CD\subseteq L$. In characteristic two
+the identity puts $v$ in both $P_0+L$ and $P_1+L$. Their intersection
+equals $L$, yet $A_0C_0$ meets $L$ trivially.
 
 ## Verification
 
@@ -79,7 +172,6 @@ the research and formalization.
 
 ## Citation and license
 
-- Lean formalization, release v0.1.0 ([CITATION.cff](CITATION.cff)). **TODO** Zenodo DOI.
-- *Almost affine codes from Hjelmslev geometry*. **TODO** Manuscript citation and link.
+Release v0.1.0 ([CITATION.cff](CITATION.cff)). **TODO** Zenodo DOI.
 
 The source is available under the [Apache License 2.0](LICENSE).

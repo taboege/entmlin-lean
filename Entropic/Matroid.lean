@@ -18,6 +18,9 @@ intact, even after conditioning on additional coordinates.
 namespace Entropic
 variable {α : Type*} [DecidableEq α]
 
+/-- Increments are zero or one. A zero increment remains zero when the
+set grows. For functions vanishing at the empty set these conditions
+characterize finite matroid ranks. -/
 structure RankIncrements (r : Finset α → ℕ) : Prop where
   empty : r ∅ = 0
   step : ∀ s x, r (insert x s) = r s ∨ r (insert x s) = r s + 1
@@ -141,8 +144,41 @@ private theorem insert_bounds (X : E → A → Q) (s : Finset E) (e : E) :
   · exact congrArg Prod.snd h
   · exact congrFun (congrArg Subtype.val (congrArg Prod.fst h)) ⟨i, hi⟩
 
-/-- A finite law with uniform supports of integral log-cardinality gives a
-matroid rank function. -/
+/-- Adding e preserves the rank exactly when the value at e is determined
+by the values on s. In one direction the nested fibers have equal size.
+In the other direction they coincide, so their sizes give equal ranks. -/
+private theorem Balanced.rank_eq_iff (hQ : 1 < Fintype.card Q) (hX : Balanced r X)
+    (s : Finset E) (e : E) :
+    r (insert e s) = r s ↔ ∀ x y, proj X s x = proj X s y → X e x = X e y := by
+  constructor
+  · intro hs x y h
+    have eq : fiber (proj X (insert e s)) y = fiber (proj X s) y := by
+      apply eq_of_subset_of_card_le
+      · exact fun _ hy => mem_fiber.mpr fun i hi =>
+          mem_fiber.mp hy i (mem_insert_of_mem hi)
+      · apply le_of_eq
+        have count := (hX s y).trans (hX (insert e s) y).symm
+        rw [hs] at count
+        exact Nat.mul_right_cancel (pow_pos (by omega) _) count
+    have hx : x ∈ fiber (proj X s) y := mem_fiber.mpr (proj_eq.mp h)
+    rw [← eq] at hx
+    exact mem_fiber.mp hx e (mem_insert_self _ _)
+  · intro det
+    let x := Classical.arbitrary A
+    have eq : fiber (proj X (insert e s)) x = fiber (proj X s) x := by
+      ext y
+      simp only [mem_fiber]
+      refine ⟨fun h i hi => h i (mem_insert_of_mem hi), ?_⟩
+      intro h i hi
+      rcases mem_insert.mp hi with rfl | hi
+      · exact det y x (proj_eq.mpr h)
+      · exact h i hi
+    have count := (hX (insert e s) x).trans (hX s x).symm
+    rw [eq] at count
+    exact Nat.pow_right_injective hQ (Nat.eq_of_mul_eq_mul_left
+      (card_pos.mpr ⟨x, mem_fiber.mpr (fun _ _ => rfl)⟩) count)
+
+/-- Uniform projections of sizes q ^ r(s) give a matroid rank function. -/
 theorem Balanced.increments (hQ : 1 < Fintype.card Q) (hX : Balanced r X) : RankIncrements r := by
   classical
   constructor
@@ -161,32 +197,8 @@ theorem Balanced.increments (hQ : 1 < Fintype.card Q) (hX : Balanced r X) : Rank
     rw [hX.support, hX.support, ← pow_succ,
       Nat.pow_le_pow_iff_right hQ, Nat.pow_le_pow_iff_right hQ] at h
     omega
-  · intro s t hst e hs
-    have same (x : A) :
-        fiber (proj X (insert e s)) x = fiber (proj X s) x := by
-      apply eq_of_subset_of_card_le
-      · exact fun _ hy => mem_fiber.mpr fun i hi =>
-          mem_fiber.mp hy i (mem_insert_of_mem hi)
-      · apply le_of_eq
-        have eq := (hX s x).trans (hX (insert e s) x).symm
-        rw [hs] at eq
-        exact Nat.mul_right_cancel (pow_pos (by omega) _) eq
-    let x := Classical.arbitrary A
-    have eq : fiber (proj X (insert e t)) x = fiber (proj X t) x := by
-      ext y
-      simp only [mem_fiber]
-      constructor
-      · exact fun h i hi => h i (mem_insert_of_mem hi)
-      intro ht i hi
-      rcases mem_insert.mp hi with rfl | hi
-      · have hxy : y ∈ fiber (proj X s) x := mem_fiber.mpr fun j hj => ht j (hst hj)
-        rw [← same] at hxy
-        exact mem_fiber.mp hxy _ (mem_insert_self _ _)
-      · exact ht i hi
-    have h := (hX (insert e t) x).trans (hX t x).symm
-    rw [eq] at h
-    apply Nat.pow_right_injective hQ
-    exact Nat.eq_of_mul_eq_mul_left
-      (card_pos.mpr ⟨x, mem_fiber.mpr (fun _ _ => rfl)⟩) h
+  · intro s t hst e
+    rw [hX.rank_eq_iff hQ s e, hX.rank_eq_iff hQ t e]
+    exact fun det x y h => det x y (proj_eq.mpr fun i hi => proj_eq.mp h i (hst hi))
 
 end Entropic

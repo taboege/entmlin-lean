@@ -7,10 +7,12 @@ public import Mathlib.Tactic.LinearCombination
 public import Mathlib.Tactic.Abel
 
 /-!
-# Values on the two planes and on the line joining Q₁ and Q₂
+# Values on the two planes and on the line joining Q₀ and Q₁
 
-Each plane is evaluated additively in the two-digit group. On the common line
-we use the same linear forms on the low and the high digits separately.
+We write `Y i`, `U i` and `W i` for the values at Aᵢ, Qᵢ and W as seen
+in plane i. Within each plane we add pairs with the carry defined in
+`GR`. On the line through Q₀ and Q₁ we use ordinary vector addition.
+The same linear forms act on the low and high digits separately.
 -/
 
 @[expose] public section
@@ -18,7 +20,8 @@ namespace Entropic
 open Vertex
 variable {K : Type} [Field K]
 
-/-- The five pairs, in elimination order z, w, z′, a, a′. -/
+/-- The input in elimination order consists of five pairs z, w, z′, a, a′.
+Each pair has one field element per plane, indexed by `false` and `true`. -/
 abbrev Data (K : Type) := Fin 10 → K
 
 def idx (l : Fin 5) (i : Bool) : Fin 10 :=
@@ -28,9 +31,11 @@ def idx (l : Fin 5) (i : Bool) : Fin 10 :=
 def Y (i : Bool) (x : Data K) : GR K := ⟨x (idx 3 i), x (idx 4 i)⟩
 /-- Evaluation at Qᵢ gives (zᵢ, zᵢ′). -/
 def U (i : Bool) (x : Data K) : GR K := ⟨x (idx 0 i), x (idx 2 i)⟩
-/-- Evaluation at W exchanges the two coordinates between the planes. -/
+/-- The two planes use the same pair (w₀, w₁) in opposite orders. -/
 def W (i : Bool) (x : Data K) : GR K := ⟨x (idx 1 i), x (idx 1 (!i))⟩
 
+/-- B and C differ from A by U and W respectively. The sum of either
+pair of opposite vertices equals P. -/
 def plane (i : Bool) (v : Vertex) (x : Data K) : GR K :=
   match v with
   | A => Y i x

@@ -7,8 +7,24 @@ public import Mathlib.Data.Fintype.Basic
 public import Mathlib.Data.Fintype.Sum
 public import Mathlib.Data.Fintype.Prod
 
-/-! The thirteen points and the small circuits in the determination argument.
-The two planes have indices false and true. -/
+/-!
+# The configuration on seventeen points
+
+In each of two planes, indexed by `false` and `true`, we label a quadrangle
+A, B, C, D. The three pairs of opposite sides have the following intersections.
+
+* AD and BC meet at P.
+* AC and BD meet at W, common to the two planes.
+* AB and CD meet at Qᵢ in plane i.
+
+We keep A, B, C, D, P in each plane and put three points G₀, G₁, G₂ on the
+line through Q₀ and Q₁. These are the thirteen elements of `E`. The auxiliary
+points W, Q₀, Q₁ are omitted. The incidences motivate the sets in `Small`.
+Their dependence is proved directly from the coordinate functions.
+
+Four further points complete the line G₀G₁G₂ to a Fano plane. We label
+them by the affine plane over the two-element field.
+-/
 
 @[expose] public section
 namespace Entropic
@@ -24,12 +40,14 @@ def G (j : Fin 3) : E := .inr j
 
 open Vertex
 
-/-- Endpoints of the two pairs with difference W, and of the two with difference Q. -/
+-- For each direction the Boolean argument selects one of the two opposite sides.
 def w0 (b : Bool) : Vertex := if b then B else A
 def w1 (b : Bool) : Vertex := if b then D else C
 def q0 (b : Bool) : Vertex := if b then C else A
 def q1 (b : Bool) : Vertex := if b then D else B
 
+/-- The prescribed circuits of size at most four. In `WW` both pairs recover W.
+In `QQ` both the pair in plane i and the pair on the line recover Qᵢ. -/
 inductive Small : Finset E → Prop
   | H (i : Bool) : Small {pt i A, pt i B, pt i C, pt i D}
   | ADP (i : Bool) : Small {pt i A, pt i D, pt i P}
@@ -62,7 +80,8 @@ theorem mem_sums {G : Fin 3 → E} {J : Finset Index} {e : E} :
   simp only [sums, mem_image, mem_filter, mem_product, Prod.exists]
   grind
 
-/-- One affine coordinate supplies the translation. The remaining differences give line points. -/
+/-- If the set meets the four affine points, one such point contributes
+one unit of rank. Pairwise differences give the indicated line points. -/
 def rank (r : Finset E → ℕ) (G : Fin 3 → E) (T : Finset (E ⊕ Index)) : ℕ :=
   if T.toRight = ∅ then r T.toLeft else 1 + r (T.toLeft ∪ sums G T.toRight)
 

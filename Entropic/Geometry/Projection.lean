@@ -4,11 +4,11 @@ public import Entropic.Geometry.Planes
 public import Entropic.Geometry.Elimination
 
 /-!
-# Pivots supplied by completing lines
+# Recovering differences and triangular expressions
 
-Within a plane the signed differences have the form W ± Qᵢ. The value
-at W in either plane determines the value in the other by exchange of
-digits. Once W is known, each signed difference determines Qᵢ.
+Within a plane the differences of opposite vertices have the form W ± U.
+The value at W in either plane determines the value in the other by
+exchange of digits. Once W is known, each such difference determines U.
 -/
 
 @[expose] public section
@@ -73,7 +73,7 @@ theorem Fits.knownW (h : Fits (vertices s i) d) (hw : d.wDiff = true) :
     · exact w_edge (b := false) (known_pt h₀) (known_opposite hp h₁ (by decide))
     · exact w_edge (b := false) (known_opposite hp h₁ (by decide)) (known_pt h₀)
 
-/-- The two possible signed differences R. -/
+/-- The differences D − A and C − B in the two-digit group. -/
 def signedDiff (i neg : Bool) (x : Data K) :=
   W i x + (if neg then -U i x else U i x)
 
