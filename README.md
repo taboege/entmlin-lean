@@ -25,6 +25,13 @@ formulated the question in terms of partitions and
 [Beimel et al. (Open Problem 1.10)](https://eprint.iacr.org/2026/1794)
 in terms of entropy.
 
+![Two non-Fano configurations meeting at W on the left and the Fano plane on the right](matroid.png)
+
+The two panels share the three points $G_1,G_2,G_3$ on the arcs. The open
+circles mark the deleted points $Q_1,Q_2,W$. The thirteen filled points on
+the left and the four points $F_0,F_1,F_2,F_3$ on the right form the
+[ground set of the matroid](Entropic/Configuration.lean).
+
 ## Status
 
 **This is work in progress jointly with Adriana Moya.**
