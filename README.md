@@ -79,7 +79,7 @@ LEAN_NUM_THREADS=1 lake comparator --paranoid
    leading to non-representability over any skew field since the presence
    of Fano and non-Fano minors gives a characteristic set obstruction.
 
-2. In a Hjelmslev plane over the Galois ring $\operatorname{GR}(4,2)$
+2. In a Hjelmslev plane over the Galois ring $\mathrm{GR}(4,2)$
    we can construct random variables which mimic the geometric construction
    of our matroid before truncation. Their entropy profile is a polymatroid
    with some fractional entropy values.
@@ -98,7 +98,7 @@ LEAN_NUM_THREADS=1 lake comparator --paranoid
 
 ## Citation and license
 
-Tobias Boege and Adriana Moya. *Entropic matroid which is not multilinear over any skew field*, v0.1.0. Zenodo.
+Tobias Boege and Adriana Moya. *Lean formalization of an Entropic matroid which is not multilinear over any skew field*, v0.1.0. Zenodo.
 [DOI: `10.5281/zenodo.25688742`](https://doi.org/10.5281/zenodo.25688742).
 
 The formalization is released under the [Apache License 2.0](LICENSE).
