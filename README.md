@@ -105,8 +105,8 @@ LEAN_NUM_THREADS=1 lake comparator --paranoid
 
 ## Citation and license
 
-Tobias Boege and Adriana Moya. *Lean formalization of an Entropic matroid which is not multilinear over any skew field*, v0.1.0. Zenodo.
-[DOI: `10.5281/zenodo.25688742`](https://doi.org/10.5281/zenodo.25688742).
+Tobias Boege and Adriana Moya. *Lean formalization of an Entropic matroid which is not multilinear over any skew field*, v0.1.0.
+GitHub: <https://github.com/taboege/entmlin-lean>.
 
 The formalization is released under the [Apache License 2.0](LICENSE).
 
